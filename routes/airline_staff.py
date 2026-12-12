@@ -107,14 +107,15 @@ def flight_dashboard():
         dep_time_sql = sel_dep_time.replace("T", " ")
         cursor.execute(
             """
-            SELECT c.*
+            SELECT c.first_name, c.last_name, c.email
             FROM customers c
             JOIN purchase  p ON c.email      = p.email
             JOIN ticket    t ON p.ticket_id  = t.ticket_id
             WHERE t.flight_number        = %s
-              AND t.departure_date_time = %s;
+              AND t.departure_date_time = %s
+              AND t.airline_name        = %s;
             """,
-            (sel_flight, dep_time_sql)
+            (sel_flight, dep_time_sql, airline_name)
         )
         customers = cursor.fetchall()
 
@@ -215,7 +216,6 @@ def change_flight_status():
     flights = cursor.fetchall()
 
     # Optional debug:
-    print("DEBUG: flights =", flights)
 
     # 3. Handle POST (status update)
     if request.method == 'POST':
@@ -237,7 +237,8 @@ def change_flight_status():
             conn.commit()
             flash('Flight status has been updated successfully.')
         except Exception as e:
-            flash(f'Error updating flight status: {e}')
+            print(f"Error updating flight status: {e}")
+            flash('Error updating flight status. Please try again.')
         finally:
             cursor.close()
             conn.close()
@@ -285,7 +286,8 @@ def add_airplane():
 
         except Exception as e:
             conn.rollback()
-            flash(f"Unexpected error: {str(e)}", "error")
+            print(f"Unexpected error: {e}")
+            flash("An unexpected error occurred. Please try again.", "error")
             return redirect("/staff/add-plane")
 
         finally:
@@ -328,7 +330,8 @@ def add_airport():
 
         except Exception as e:
             conn.rollback()
-            flash(f"Unexpected error: {str(e)}", "error")
+            print(f"Unexpected error: {e}")
+            flash("An unexpected error occurred. Please try again.", "error")
             return redirect("/staff/add-airport")
 
         finally:
