@@ -1,2 +1,5 @@
 commands.txt
 venv
+.env
+__pycache__/
+*.pyc

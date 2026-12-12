@@ -285,8 +285,33 @@ def submit_review():
     rating = request.form.get("rating")
     comments = request.form.get("comments")
 
+    # Validate rating
+    try:
+        rating = int(rating)
+    except (TypeError, ValueError):
+        flash("Please provide a valid rating.")
+        return redirect("/customer_home")
+    if rating < 1 or rating > 5:
+        flash("Rating must be between 1 and 5.")
+        return redirect("/customer_home")
+
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    # Only allow reviews of tickets this customer purchased for flights that have already departed
+    cursor.execute("""
+        SELECT 1
+        FROM purchase p
+        JOIN ticket t ON p.ticket_id = t.ticket_id
+        WHERE p.email = %s
+          AND p.ticket_id = %s
+          AND t.departure_date_time < NOW()
+    """, (user_email, ticket_id))
+    if not cursor.fetchone():
+        flash("You can only review flights you have taken.")
+        cursor.close()
+        conn.close()
+        return redirect("/customer_home")
 
     # Check if review already exists for this ticket to prevent duplicates
     cursor.execute("SELECT * FROM Review WHERE email = %s AND ticket_id = %s", (user_email, ticket_id))
